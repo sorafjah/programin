@@ -132,3 +132,5 @@ textarea,.ti{width:100%;border:3px solid var(--line);border-radius:14px;padding:
 .pages .b.sq{flex:none}
 @media(min-width:601px) and (max-width:1000px){.works{grid-template-columns:repeat(4,minmax(0,1fr))}.work span{font-size:15px;padding:10px 8px}}
 @media(max-width:600px){.acts .b{flex:1 1 140px}.acts .b.go{flex-basis:100%}.full>header .b{flex-direction:column;gap:0;font-size:12px;min-height:52px}}
+.pick.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}
+@media(max-width:600px){.grid:not(.wide){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grid:not(.wide) img{width:68px;height:68px}.grid:not(.wide) button{font-size:14px;padding:6px 2px}.pick.two button{font-size:15px;gap:8px;padding:8px 10px}}

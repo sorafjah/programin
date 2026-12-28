@@ -156,6 +156,14 @@ class Run {
       case 'jump': yield* this.tween(.55, k => o.oy = Math.sin(k * Math.PI) * 130); o.oy = 0; break;
       case 'spin': { const r0 = o.rot; yield* this.tween(.7, k => o.rot = r0 + k * Math.PI * 2); o.rot = r0; break; }
       case 'big': case 'small': { const s0 = o.scale, s1 = Math.min(5, Math.max(.2, s0 * (a.c === 'big' ? 1.4 : 1 / 1.4))); yield* this.tween(.3, k => o.scale = s0 + (s1 - s0) * k); break; }
+      case 'henshin': {                // 見た目だけ かわる。カードは そのまま
+        const t0 = this.pg.things.find(t => t.id === o.id); if (!a.im) break;
+        const me = o.popId = {}; yield* this.tween(.16, k => { if (o.popId === me) o.pop = 1 - k; });
+        o.t = a.im === 'self' ? t0 : { ...t0, k: 'img', img: a.im, s: t0.k === 'text' ? 200 : t0.s };
+        yield* this.tween(.3, k => { if (o.popId === me) { o.pop = Math.min(1.12, k * 1.9) - Math.max(0, k - .7) * .4; o.burst = k; } });
+        if (o.popId === me) o.pop = o.burst = null;
+        break;
+      }
       case 'hide': if (this.t > .1) yield* this.tween(.2, k => o.alpha = 1 - k); o.alpha = 0; o.hid = true; break;
       case 'show': if (o.hid) { o.hid = false; yield* this.tween(.2, k => o.alpha = k); } break;
       case 'say': { const me = o.sayId = {}; o.say = a.text; yield* this.tween(1.2 + a.text.length * .1, () => { }); if (o.sayId === me) o.say = ''; break; }
@@ -230,6 +238,11 @@ class Run {
   draw(c) {
     drawBg(c, this.pg.bg);
     for (const o of this.os) if (!o.hid || o.alpha > 0) {
+      if (o.pop != null) {
+        drawThing(c, o.t, { ...o, scale: o.scale * Math.max(.01, o.pop) });
+        if (o.burst) { const [x, y, w, h] = this.box(o), r = Math.max(w, h) * (.7 + o.burst * .6); c.save(); for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5; c.fillStyle = i % 2 ? '#ffd23f' : '#fff'; c.strokeStyle = '#2b2a4c'; c.lineWidth = 4; c.beginPath(); c.arc(x + Math.cos(q) * r, y + Math.sin(q) * r, 13 * (1.1 - o.burst), 0, 7); c.fill(); c.stroke(); } c.restore(); }
+        continue;
+      }
       if (!o.talk) { drawThing(c, o.t, o); continue; }
       drawThing(c, o.t, { ...o, scale: o.scale * (1 + .05 * Math.abs(Math.sin(this.t * 11))) });
       const [x, y, w, h] = this.box(o), cx = Math.min(W - 70, x + w * .8), cy = Math.max(60, y - h * .75);

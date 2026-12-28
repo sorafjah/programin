@@ -31,6 +31,7 @@ const DOS = {
   hide: { t: 'きえる', basic: 1 },
   page: { t: '{pg} へ いく', basic: 1, def: { pg: 'next' }, short: 'ページを かえる' },
   show: { t: 'でてくる' },
+  henshin: { t: '{im} に へんしんする', def: { im: null }, short: 'へんしんする' },
   big: { t: 'おおきく なる' },
   small: { t: 'ちいさく なる' },
   warp: { t: '{wp} へ ワープ', def: { wp: 'any' }, short: 'ワープする' },

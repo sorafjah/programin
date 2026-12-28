@@ -23,6 +23,10 @@ const STAMPS = {
   kago: st('かご', `<path d="M44 84c0-80 112-80 112 0" fill="none" stroke="#a8703f" stroke-width="11"/><path d="M22 86h156l-18 88c-1 7-6 10-12 10H52c-6 0-11-3-12-10z" fill="#dca25c"/><path d="M62 88l8 94M100 88v94M138 88l-8 94M28 118h144M34 150h132" fill="none" stroke="#a8703f" stroke-width="5"/><path d="M14 80h172v18H14z" fill="#eebd7d"/>`),
   ie: st('いえ', `<path d="M38 92h124v92H38z" fill="#fff3d6"/><path d="M100 18l84 78H16z" fill="#e8453c"/><path d="M84 184v-46h32v46z" fill="#a8703f"/><path d="M50 108h24v24H50zM126 108h24v24h-24z" fill="#8fd3ff"/>`),
   hako: st('たからばこ', `<path d="M22 92c0-36 20-52 44-52h68c24 0 44 16 44 52z" fill="#b8743a"/><path d="M22 92h156v82H22z" fill="#d18d4c"/><path d="M52 44v130M148 44v130" stroke="#ffd23f" stroke-width="12"/><path d="M22 92h156"/><path d="M84 80h32v34H84z" fill="#ffd23f"/><circle cx="100" cy="96" r="4" fill="${INK}"/>`),
+  hakoaki: st('あいた たからばこ', `<path d="M30 74l10-46h120l10 46z" fill="#b8743a"/><path d="M34 100c0-40 132-40 132 0z" fill="#ffd23f"/><circle cx="76" cy="84" r="11" fill="#ffe89a"/><circle cx="104" cy="76" r="11" fill="#ffe89a"/><circle cx="130" cy="86" r="11" fill="#ffe89a"/><path d="M22 98h156v78H22z" fill="#d18d4c"/><path d="M52 98v78M148 98v78" stroke="#ffd23f" stroke-width="12"/><path d="M22 98h156v78H22z" fill="none"/><path d="M86 98h28v26H86z" fill="#ffd23f"/><path d="M20 26v18M11 35h18M180 14v18M171 23h18" stroke="#ff9a3d"/>`),
+  tamago: st('たまご', `<path d="M100 18c36 0 64 54 64 96 0 42-28 70-64 70s-64-28-64-70c0-42 28-96 64-96z" fill="#fff6e0"/><path d="M64 92c4-18 10-30 18-38" fill="none" stroke="#fff" stroke-width="10"/><g fill="#f4c98b" stroke="none"><circle cx="122" cy="78" r="9"/><circle cx="76" cy="126" r="11"/><circle cx="126" cy="138" r="8"/></g>`),
+  niko: st('わらった かお', `<circle cx="100" cy="100" r="80" fill="#ffd84a"/><path d="M58 86c4-14 20-14 24 0M118 86c4-14 20-14 24 0" fill="none"/><path d="M60 112h80c-4 46-76 46-80 0z" fill="#d7433b"/>${blush(46, 108)}${blush(154, 108)}`),
+  naki: st('ないた かお', `<circle cx="100" cy="100" r="80" fill="#ffd84a"/><path d="M50 72l28-12M150 72l-28-12" fill="none"/>${eye(70, 90)}${eye(130, 90)}<path d="M74 142c10-20 42-20 52 0" fill="none"/><path d="M62 108c-16 24-16 38 0 38s16-14 0-38zM138 108c-16 24-16 38 0 38s16-14 0-38z" fill="#5bb8f0"/>`),
   maru: st('まる', `<circle cx="100" cy="100" r="66" fill="none" stroke="#d7433b" stroke-width="24"/>`),
   batsu: st('ばつ', `<path d="M42 42l116 116M158 42L42 158" stroke="#3b62c4" stroke-width="26"/>`),
 };
@@ -51,6 +55,7 @@ const I = {
   move: '<path d="M3 12h17M14 6l6 6-6 6"/>', path: '<path d="M4 19c0-9 7-1 8-7s7-4 7-8"/><circle cx="4" cy="19" r="1.500"/><path d="M16 6l3-3 3 3"/>',
   jump: '<path d="M4 20c1-13 13-18 16-4M20 16l-4-2M20 16l1.500-4M2 21h20"/>', spin: '<path d="M20 12a8 8 0 1 1-3-6.200M17 2v4h-4"/>',
   big: '<path d="M4 10V4h6M20 14v6h-6M4 4l6 6M20 20l-6-6"/>', small: '<path d="M10 4v6H4M14 20v-6h6M10 10L4 4M14 14l6 6"/>',
+  henshin: '<path d="M12 2l1.800 5.200L19 9l-5.200 1.800L12 16l-1.800-5.200L5 9l5.200-1.800zM19 15l.9 2.100L22 18l-2.100.9L19 21l-.9-2.100L16 18l2.100-.9zM5 15v5M2.500 17.500h5"/>',
   hide: '<path d="M3 3l18 18M6 7c-2 1.500-3 3.500-4 5 3 5 6 7 10 7 1.500 0 3-.4 4.500-1M10 5c5-.6 9 2 12 7l-2 3"/>', show: '<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/>',
   say: '<path d="M3 4h18v12H11l-5 5v-5H3z"/><path d="M8 10h8"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9zM16 9c1.500 2 1.500 4 0 6M19 6c3 4 3 8 0 12"/>',
   mic: '<path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>', voice: '<path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',

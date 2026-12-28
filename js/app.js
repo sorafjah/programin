@@ -62,7 +62,7 @@ async function open(w, p = 0) {
   dirty = false; work = clone(w); work.imgs ||= {}; imgs = work.imgs; voices = work.voices ||= {}; vbuf.clear();
   const used = JSON.stringify(work.pages); for (const k in imgs) if (!used.includes(k)) delete imgs[k]; // もう使っていない絵は すてる
   pi = Math.min(p, work.pages.length - 1); sel = null; undo = []; redo = [];
-  await loadAll(work.pages.flatMap(p => [p.bg, ...p.things.map(t => t.img)])); layout(); draw();
+  await loadAll(work.pages.flatMap(p => [p.bg, ...p.things.flatMap(t => [t.img, ...t.rules.flatMap(r => r.d.map(d => d.im !== 'self' && d.im))])])); layout(); draw();
 }
 const newPage = () => ({ bg: 'sc:shiro', time: 0, things: [] });
 
@@ -130,6 +130,7 @@ function chip(a, k, ri, di) {
   if (k === 'who') { const t = pg().things.find(t => t.id === v); label = v === '*' ? 'なにか' : t ? thumbOf(t) + esc(t.name) : 'えらんでね'; if (v !== '*' && !t) need = ' need'; }
   else if (k === 'text') label = '「' + esc(v) + '」';
   else if (k === 'path') { label = v ? 'なぞった みち' : 'ここを おして みちを なぞる'; if (!v) need = ' need'; }
+  else if (k === 'im') { label = v === 'self' ? 'もとの すがた' : v ? `<img alt="${esc(STAMPS[v.slice(3)]?.name || 'じぶんの え')}" src="${esc(srcOf(v))}">` : 'ここを おして えを えらぶ'; if (!v) need = ' need'; }
   else if (k === 'vo') { label = voices[v] ? voices[v].name : 'ここを おして ろくおん'; if (!voices[v]) need = ' need'; }
   else if (k === 'pg') { label = v === 'next' ? 'つぎの ページ' : v === 'prev' ? 'まえの ページ' : work.pages[v] ? `${+v + 1} ページ` : 'えらんでね'; if (v !== 'next' && v !== 'prev' && !work.pages[v]) need = ' need'; }
   else label = OPT[k][v];
@@ -186,6 +187,7 @@ function editArg(d) {
   const r = cur().rules[d.r], a = d.d < 0 ? r.w : r.d[d.d], k = d.k, set = v => edit(() => { a[k] = v; });
   if (k === 'path') return startTrace(a);
   if (k === 'vo') return pickVoice(a, set);
+  if (k === 'im') return pickImage(a, set);
   if (k === 'text') return ask('なんて いう？', a.text, true, set);
   if (k === 'who') { const o = pg().things.filter(t => t.id !== sel); return sheet('なにに ぶつかる？', `<div class="grid"><button data-v="*" class="${a.who === '*' ? 'on' : ''}">${ic('stamp', 60)}なにか</button>${o.map(t => `<button data-v="${t.id}" class="${a.who === t.id ? 'on' : ''}">${thumbOf(t)}${esc(t.name)}</button>`).join('')}</div>`, x => set(x.v)); }
   if (k === 'pg') return sheet('どの ページへ いく？', `<div class="grid"><button data-v="next">${ic('right', 40)}つぎの ページ</button><button data-v="prev">${ic('left', 40)}まえの ページ</button>${work.pages.map((p, i) => `<button data-v="${i}">${ic('page', 40)}${i + 1} ページ</button>`).join('')}</div>`, x => set(x.v));
@@ -193,6 +195,18 @@ function editArg(d) {
   const el = sheet('えらんでね', `<div class="pick">${Object.entries(OPT[k]).sort((p, q) => k === 'n' || k === 'sec' ? p[0] - q[0] : 0).map(([v, n]) => `<button data-v="${v}" class="${String(a[k]) === v ? 'on' : ''}">${icon ? ic(icon[v], 28) : k === 'snd' ? ic('sound', 28) : ''}${n}</button>`).join('')}</div>${k === 'snd' ? '<div class="acts"><button class="b go" data-ok="1">けってい</button></div>' : ''}`, x => {
     if (k !== 'snd') return set(x.v);
     if (x.ok) return; play(x.v); set(x.v); el.querySelectorAll('.pick button').forEach(b => b.classList.toggle('on', b.dataset.v === x.v)); return false;
+  });
+}
+function pickImage(a, set) {
+  const t = cur(), put = async u => { const k = uid('i'); imgs[k] = u; await loadAll([k]); set(k); };
+  const mine = Object.keys(imgs).filter(k => k !== t.img && JSON.stringify(work.pages).includes(k) && !work.pages.some(p => p.bg === k));
+  const b = (k, src, n) => `<button data-v="${esc(k)}" class="${a.im === k ? 'on' : ''}"><img alt="" src="${esc(src)}">${n}</button>`;
+  sheet('なにに へんしんする？', `<div class="pick two">${t.k === 'text' ? '' : `<button data-m="edit">${ic('pen', 28)}この えを かきかえる</button>`}<button data-m="new">${ic('plus', 28)}あたらしく かく</button><button data-m="photo">${ic('photo', 28)}しゃしん</button><button data-v="self" class="${a.im === 'self' ? 'on' : ''}">${ic('undo', 28)}もとの すがた</button></div>
+  <div class="grid">${mine.map(k => b(k, srcOf(k), 'じぶんの え')).join('')}${Object.entries(STAMPS).filter(([k]) => 'st:' + k !== t.img).map(([k, s]) => b('st:' + k, svgUrl(s.svg), s.name)).join('')}</div>`, d => {
+    if (d.m === 'photo') return void openPhoto('thing', put);
+    if (d.m) return void openPaint('thing', d.m === 'edit' ? srcOf(t.img) : null, put);
+    if (d.v === 'self') return void set('self');
+    loadAll([d.v]).then(() => set(d.v));
   });
 }
 function pickVoice(a, set) {
@@ -297,7 +311,7 @@ const A = {
   front() { edit(() => { const a = pg().things, t = cur(); a.splice(a.indexOf(t), 1); a.push(t); }); },
   del() { edit(() => { const a = pg().things; a.splice(a.indexOf(cur()), 1); sel = null; }); toast('まちがえたら「もどす」で もどせます'); },
   addr() { pickCard('w', w => edit(() => { cur().rules.push({ w, d: [] }); })); setTimeout(() => $('.right').scrollTop = 9e9); },
-  addd(d) { pickCard('d', c => { edit(() => { cur().rules[d.r].d.push(c); }); const a = cur().rules[d.r].d.at(-1); if (c.c === 'path') startTrace(a); if (c.c === 'voice') setTimeout(() => pickVoice(a, v => edit(() => { a.vo = v; }))); }); },
+  addd(d) { pickCard('d', c => { edit(() => { cur().rules[d.r].d.push(c); }); const a = cur().rules[d.r].d.at(-1); if (c.c === 'path') startTrace(a); if (c.c === 'henshin') setTimeout(() => pickImage(a, v => edit(() => { a.im = v; }))); if (c.c === 'voice') setTimeout(() => pickVoice(a, v => edit(() => { a.vo = v; }))); }); },
   arg(d) { editArg(d); }, try(d) { tryRule(+d.r); },
   rmenu(d) { const a = cur().rules, i = +d.r; menu('この めいれい', [['trash', 'ぜんぶ けす', () => edit(() => { a.splice(i, 1); })], ['copy', 'コピーする', () => edit(() => { a.splice(i + 1, 0, clone(a[i])); })]]); },
   dmenu(d) { const a = cur().rules[d.r].d, i = +d.d, mv = n => edit(() => { const [x] = a.splice(i, 1); a.splice(i + n, 0, x); }); menu('この カード', [['up', 'うえへ', () => mv(-1), i === 0], ['down', 'したへ', () => mv(1), i === a.length - 1], ['copy', 'コピーする', () => edit(() => { a.splice(i + 1, 0, clone(a[i])); })], ['trash', 'けす', () => edit(() => { a.splice(i, 1); })]]); },
