@@ -53,6 +53,7 @@ const I = {
   big: '<path d="M4 10V4h6M20 14v6h-6M4 4l6 6M20 20l-6-6"/>', small: '<path d="M10 4v6H4M14 20v-6h6M10 10L4 4M14 14l6 6"/>',
   hide: '<path d="M3 3l18 18M6 7c-2 1.500-3 3.500-4 5 3 5 6 7 10 7 1.500 0 3-.4 4.500-1M10 5c5-.6 9 2 12 7l-2 3"/>', show: '<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/>',
   say: '<path d="M3 4h18v12H11l-5 5v-5H3z"/><path d="M8 10h8"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9zM16 9c1.500 2 1.500 4 0 6M19 6c3 4 3 8 0 12"/>',
+  mic: '<path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>', voice: '<path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
   score: '<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/>', page: '<path d="M5 3h9l5 5v13H5zM14 3v5h5M9 15h6M13 12l3 3-3 3"/>',
   warp: '<path d="M4 12h2M9 12h2M14 12h6M17 8l4 4-4 4"/><circle cx="5" cy="5" r="2"/><circle cx="5" cy="19" r="2"/>', wait: '<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
   finger: '<path d="M9 12V5a2 2 0 0 1 4 0v6l5 1.500c1.500.5 2 1.500 1.700 3L18.500 21H10l-5-6c1-1.500 2.500-1.500 4 0z"/><path d="M2 5h4M4 3L2 5l2 2M16 5h6M20 3l2 2-2 2"/>', end: '<path d="M5 21V4h14v10H5M9 4v10M14 4v10M5 9h14"/>',

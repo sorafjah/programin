@@ -27,6 +27,7 @@ const DOS = {
   spin: { t: 'まわる', basic: 1 },
   say: { t: '{text} と いう', basic: 1, def: { text: 'こんにちは！' }, short: 'セリフを いう' },
   sound: { t: '{snd} と ならす', basic: 1, def: { snd: 'pinpon' }, short: 'おとを ならす' },
+  voice: { t: '{vo} で しゃべる', basic: 1, def: { vo: null }, short: 'こえで しゃべる' },
   hide: { t: 'きえる', basic: 1 },
   page: { t: '{pg} へ いく', basic: 1, def: { pg: 'next' }, short: 'ページを かえる' },
   show: { t: 'でてくる' },

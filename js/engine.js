@@ -116,7 +116,7 @@ class Run {
   enter(pi) {
     this.pi = pi; this.pg = this.work.pages[pi]; this.t = 0; this.left = this.pg.time || 0; this.timed = false; this.drags = new Map(); this.touch = new Set();
     this.os = this.pg.things.map(t => ({ t, id: t.id, x: t.x, y: t.y, scale: 1, rot: 0, alpha: 1, oy: 0, hid: false, say: '', drag: '' }));
-    this.jobs = [];
+    this.jobs = []; stopVoices();
     this.cb.page?.(pi);
     if (this.only) return;
     for (const o of this.os) for (const r of o.t.rules) if (r.w.c === 'start' || r.w.c === 'always') this.fire(o, r);
@@ -160,6 +160,10 @@ class Run {
       case 'show': if (o.hid) { o.hid = false; yield* this.tween(.2, k => o.alpha = k); } break;
       case 'say': { const me = o.sayId = {}; o.say = a.text; yield* this.tween(1.2 + a.text.length * .1, () => { }); if (o.sayId === me) o.say = ''; break; }
       case 'sound': play(a.snd); break;
+      case 'voice': {
+        const v = voices[a.vo]; if (!v) break;
+        playVoice(a.vo); const me = o.talkId = {}; o.talk = true; yield* this.tween(v.sec + .1, () => { }); if (o.talkId === me) o.talk = false; break;
+      }
       case 'score': this.score = Math.max(0, this.score + +a.sc); this.cb.hud?.(); break;
       case 'wait': yield* this.tween(+a.sec, () => { }); break;
       case 'finger': o.drag = a.fg; break;
@@ -225,7 +229,14 @@ class Run {
   up(id) { this.drags.delete(id); }
   draw(c) {
     drawBg(c, this.pg.bg);
-    for (const o of this.os) if (!o.hid || o.alpha > 0) drawThing(c, o.t, o);
+    for (const o of this.os) if (!o.hid || o.alpha > 0) {
+      if (!o.talk) { drawThing(c, o.t, o); continue; }
+      drawThing(c, o.t, { ...o, scale: o.scale * (1 + .05 * Math.abs(Math.sin(this.t * 11))) });
+      const [x, y, w, h] = this.box(o), cx = Math.min(W - 70, x + w * .8), cy = Math.max(60, y - h * .75);
+      c.save(); c.lineCap = 'round';
+      for (let i = 0; i < 1 + (this.t * 5 | 0) % 3; i++) for (const [col, lw] of [['#fff', 14], ['#2b2a4c', 7]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.arc(cx, cy, 14 + i * 18, -1.2, .35); c.stroke(); }
+      c.restore();
+    }
     for (const o of this.os) if (o.say && !o.hid) drawSay(c, o.t, o);
   }
 }

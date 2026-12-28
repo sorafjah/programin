@@ -54,12 +54,14 @@ async function home() {
   <h2>つくる</h2><div class="works"><div class="work"><button data-a="new"><div class="new">${ic('plus', 72)}</div><span>あたらしく つくる</span></button></div>
   ${Object.keys(SNAMES).map(k => `<div class="work"><button data-a="sample" data-k="${k}"><canvas data-s="${k}"></canvas><span>みほん：${SNAMES[k]}</span></button></div>`).join('')}</div>
   ${ws.length ? `<h2>じぶんの さくひん</h2><div class="works">${ws.map(w => `<div class="work"><button data-a="open" data-id="${esc(w.id)}"><img alt="" src="${esc(w.thumb || '')}"><span>${esc(w.name)}</span></button><button class="b sq dots" data-a="wmenu" data-id="${esc(w.id)}" aria-label="${esc(w.name)}の メニュー">${ic('dots')}</button></div>`).join('')}</div>` : ''}
-  <p class="note">さくひんは、この タブレットの なかだけに ほぞんします。しゃしんも そとには おくりません。</p></main>`;
+  <p class="note">さくひんは、いま つかっている きかいの なかだけに ほぞんします。しゃしんも こえも そとには おくりません。</p></main>`;
   scrollTo(0, 0);
   for (const c of app.querySelectorAll('canvas[data-s]')) { const p = SAMPLES[c.dataset.s]().pages[0]; await loadAll([p.bg, ...p.things.map(t => t.img)]); if (c.isConnected) drawPage(fit2(c, 440), p); }
 }
 async function open(w, p = 0) {
-  dirty = false; work = clone(w); work.imgs ||= {}; imgs = work.imgs; pi = Math.min(p, work.pages.length - 1); sel = null; undo = []; redo = [];
+  dirty = false; work = clone(w); work.imgs ||= {}; imgs = work.imgs; voices = work.voices ||= {}; vbuf.clear();
+  const used = JSON.stringify(work.pages); for (const k in imgs) if (!used.includes(k)) delete imgs[k]; // もう使っていない絵は すてる
+  pi = Math.min(p, work.pages.length - 1); sel = null; undo = []; redo = [];
   await loadAll(work.pages.flatMap(p => [p.bg, ...p.things.map(t => t.img)])); layout(); draw();
 }
 const newPage = () => ({ bg: 'sc:shiro', time: 0, things: [] });
@@ -128,6 +130,7 @@ function chip(a, k, ri, di) {
   if (k === 'who') { const t = pg().things.find(t => t.id === v); label = v === '*' ? 'なにか' : t ? thumbOf(t) + esc(t.name) : 'えらんでね'; if (v !== '*' && !t) need = ' need'; }
   else if (k === 'text') label = '「' + esc(v) + '」';
   else if (k === 'path') { label = v ? 'なぞった みち' : 'ここを おして みちを なぞる'; if (!v) need = ' need'; }
+  else if (k === 'vo') { label = voices[v] ? voices[v].name : 'ここを おして ろくおん'; if (!voices[v]) need = ' need'; }
   else if (k === 'pg') { label = v === 'next' ? 'つぎの ページ' : v === 'prev' ? 'まえの ページ' : work.pages[v] ? `${+v + 1} ページ` : 'えらんでね'; if (v !== 'next' && v !== 'prev' && !work.pages[v]) need = ' need'; }
   else label = OPT[k][v];
   return `<button class="chip${need}" data-a="arg" data-k="${k}" data-r="${ri}" data-d="${di}">${label}</button>`;
@@ -182,6 +185,7 @@ function pickCard(kind, f) {
 function editArg(d) {
   const r = cur().rules[d.r], a = d.d < 0 ? r.w : r.d[d.d], k = d.k, set = v => edit(() => { a[k] = v; });
   if (k === 'path') return startTrace(a);
+  if (k === 'vo') return pickVoice(a, set);
   if (k === 'text') return ask('なんて いう？', a.text, true, set);
   if (k === 'who') { const o = pg().things.filter(t => t.id !== sel); return sheet('なにに ぶつかる？', `<div class="grid"><button data-v="*" class="${a.who === '*' ? 'on' : ''}">${ic('stamp', 60)}なにか</button>${o.map(t => `<button data-v="${t.id}" class="${a.who === t.id ? 'on' : ''}">${thumbOf(t)}${esc(t.name)}</button>`).join('')}</div>`, x => set(x.v)); }
   if (k === 'pg') return sheet('どの ページへ いく？', `<div class="grid"><button data-v="next">${ic('right', 40)}つぎの ページ</button><button data-v="prev">${ic('left', 40)}まえの ページ</button>${work.pages.map((p, i) => `<button data-v="${i}">${ic('page', 40)}${i + 1} ページ</button>`).join('')}</div>`, x => set(x.v));
@@ -189,6 +193,19 @@ function editArg(d) {
   const el = sheet('えらんでね', `<div class="pick">${Object.entries(OPT[k]).sort((p, q) => k === 'n' || k === 'sec' ? p[0] - q[0] : 0).map(([v, n]) => `<button data-v="${v}" class="${String(a[k]) === v ? 'on' : ''}">${icon ? ic(icon[v], 28) : k === 'snd' ? ic('sound', 28) : ''}${n}</button>`).join('')}</div>${k === 'snd' ? '<div class="acts"><button class="b go" data-ok="1">けってい</button></div>' : ''}`, x => {
     if (k !== 'snd') return set(x.v);
     if (x.ok) return; play(x.v); set(x.v); el.querySelectorAll('.pick button').forEach(b => b.classList.toggle('on', b.dataset.v === x.v)); return false;
+  });
+}
+function pickVoice(a, set) {
+  const rec = () => openRecorder(k => { set(k); });
+  const ks = Object.keys(voices); if (!ks.length) return rec();
+  let now = voices[a.vo] ? a.vo : null;
+  const html = () => `<div class="pick"><button data-n="1" style="background:#ffd9d6">${ic('mic', 28)}あたらしく ろくおん</button>${Object.entries(voices).map(([k, v]) => `<button data-v="${k}" class="${k === now ? 'on' : ''}">${ic('sound', 28)}${esc(v.name)}</button>`).join('')}</div>${now ? `<div class="acts"><button class="b" data-del="1">${ic('trash')}この こえを けす</button><button class="b go" data-ok="1">${ic('ok')}けってい</button></div>` : ''}`;
+  const el = sheet('どの こえ？', html(), x => {
+    stopVoices();
+    if (x.n) return void setTimeout(rec); if (x.ok) return void set(now);
+    if (x.v) { now = x.v; playVoice(now); }
+    if (x.del) { const k = now; sheet('ほんとうに けしますか？', `<p>「${esc(voices[k].name)}」は もとに もどせません。</p><div class="acts"><button class="b">けさない</button><button class="b red" data-y="1">${ic('trash')}けす</button></div>`, y => { if (!y.y) return; delete voices[k]; vbuf.delete(k); el.remove(); touchWork(); draw(); }); return false; }
+    $('.sheet>div', el).innerHTML = html(); return false;
   });
 }
 function startTrace(d) {
@@ -206,13 +223,13 @@ function tryRule(ri) {
   const o0 = cur(), r = o0.rules[ri], run = new Run({ pages: [{ ...pg(), time: 0 }] }, 0); run.jobs = []; run.only = true;
   const o = run.os.find(o => o.id === sel); o.hid = false; run.fire(o, r); run.t = 1; tryRun = run;
   let last = performance.now(), end = 0; const w0 = work;
-  const f = n => { const dt = Math.min(1 / 30, (n - last) / 1000); last = n; run.step(dt); if (!run.jobs.length) end += dt; if (work !== w0 || end > .6 || !$('#stage') || run.t > 25) { tryRun = null; return paintStage(); } paintStage(); requestAnimationFrame(f); };
+  const f = n => { const dt = Math.min(1 / 30, (n - last) / 1000); last = n; run.step(dt); if (!run.jobs.length) end += dt; if (work !== w0 || end > .6 || !$('#stage') || run.t > 25) { tryRun = null; stopVoices(); return paintStage(); } paintStage(); requestAnimationFrame(f); };
   requestAnimationFrame(f);
 }
 
 // ---------- うごかす ----------
 function runAll() {
-  audio(); flush(); tryRun = null; trace = null;
+  audio(); Object.keys(voices).forEach(loadVoice); flush(); tryRun = null; trace = null;
   const showScore = uses(work, c => c === 'score'), el = document.createElement('div'); el.className = 'run';
   el.innerHTML = `<header><button class="b" data-q="stop">${ic('stop')}とめる</button><div class="hud"></div><button class="b" data-q="again">${ic('redo')}はじめから</button></header><div class="rbox"><canvas></canvas><button class="b turn l" data-q="prev" aria-label="まえの ページ">${ic('left', 40)}</button><button class="b turn r" data-q="next" aria-label="つぎの ページ">${ic('right', 40)}</button></div>`;
   document.body.append(el);
@@ -229,7 +246,7 @@ function runAll() {
   const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
   cv.onpointerdown = e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch { } run.down(e.pointerId, ...at(e)); };
   cv.onpointermove = e => run.moveTo(e.pointerId, ...at(e)); cv.onpointerup = cv.onpointercancel = e => run.up(e.pointerId);
-  el.onclick = e => { const q = e.target.closest('button')?.dataset.q; if (q === 'stop') { alive = false; el.remove(); paintStage(); } if (q === 'again') begin(run.startPi ?? 0); if (q === 'next' || q === 'prev') if (!run.done) run.enter(run.pi + (q === 'next' ? 1 : -1)); };
+  el.onclick = e => { const q = e.target.closest('button')?.dataset.q; if (q === 'stop') { alive = false; stopVoices(); el.remove(); paintStage(); } if (q === 'again') begin(run.startPi ?? 0); if (q === 'next' || q === 'prev') if (!run.done) run.enter(run.pi + (q === 'next' ? 1 : -1)); };
   const f = n => {
     if (!alive) return; const dt = Math.min(1 / 30, Math.max(0, (n - last) / 1000)); last = n; run.step(dt);
     const w = Math.min(box.clientWidth - 12, (box.clientHeight - 12) * W / H); cv.style.width = w + 'px'; cv.style.height = w * H / W + 'px'; const c = fit(cv, w); run.draw(c);
@@ -280,7 +297,7 @@ const A = {
   front() { edit(() => { const a = pg().things, t = cur(); a.splice(a.indexOf(t), 1); a.push(t); }); },
   del() { edit(() => { const a = pg().things; a.splice(a.indexOf(cur()), 1); sel = null; }); toast('まちがえたら「もどす」で もどせます'); },
   addr() { pickCard('w', w => edit(() => { cur().rules.push({ w, d: [] }); })); setTimeout(() => $('.right').scrollTop = 9e9); },
-  addd(d) { pickCard('d', c => { edit(() => { cur().rules[d.r].d.push(c); }); if (c.c === 'path') startTrace(cur().rules[d.r].d.at(-1)); }); },
+  addd(d) { pickCard('d', c => { edit(() => { cur().rules[d.r].d.push(c); }); const a = cur().rules[d.r].d.at(-1); if (c.c === 'path') startTrace(a); if (c.c === 'voice') setTimeout(() => pickVoice(a, v => edit(() => { a.vo = v; }))); }); },
   arg(d) { editArg(d); }, try(d) { tryRule(+d.r); },
   rmenu(d) { const a = cur().rules, i = +d.r; menu('この めいれい', [['trash', 'ぜんぶ けす', () => edit(() => { a.splice(i, 1); })], ['copy', 'コピーする', () => edit(() => { a.splice(i + 1, 0, clone(a[i])); })]]); },
   dmenu(d) { const a = cur().rules[d.r].d, i = +d.d, mv = n => edit(() => { const [x] = a.splice(i, 1); a.splice(i + n, 0, x); }); menu('この カード', [['up', 'うえへ', () => mv(-1), i === 0], ['down', 'したへ', () => mv(1), i === a.length - 1], ['copy', 'コピーする', () => edit(() => { a.splice(i + 1, 0, clone(a[i])); })], ['trash', 'けす', () => edit(() => { a.splice(i, 1); })]]); },
@@ -295,5 +312,5 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => { if (work && saveT) flush(); return work ? { id: work.id, pi } : {}; });
-async function boot(d) { document.fonts?.load(`700 40px "BIZ UDPGothic"`, 'あア亜').then(() => onImg(), () => { }); const w = d?.id && (await listWorks()).find(w => w.id === d.id); w ? open(w, d.pi) : home(); }
+async function boot(d) { try { navigator.storage?.persist?.(); } catch { } document.fonts?.load(`700 40px "BIZ UDPGothic"`, 'あア亜').then(() => onImg(), () => { }); const w = d?.id && (await listWorks()).find(w => w.id === d.id); w ? open(w, d.pi) : home(); }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
